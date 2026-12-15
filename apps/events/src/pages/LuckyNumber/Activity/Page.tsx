@@ -1,7 +1,19 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 
-import { Alert, Box, Button, Snackbar, useTheme } from '@mui/material';
+import {
+    Alert,
+    Box,
+    Button,
+    Dialog,
+    DialogActions,
+    DialogContent,
+    DialogTitle,
+    Snackbar,
+    Typography,
+    useMediaQuery,
+    useTheme,
+} from '@mui/material';
 import type { AxiosError } from 'axios';
 import { Gift } from 'lucide-react';
 import { useLocalStorage } from 'usehooks-ts';
@@ -39,7 +51,7 @@ function LuckyNumberActivity({ activityKey }: { activityKey?: string }) {
         useLuckyNumber();
     const [activityInfo, setActivityInfo] =
         useState<GetActivityResponse | null>(null);
-    const [open, setOpen] = useState(false);
+    const [step, setStep] = useState<'name' | 'confirm' | null>(null);
     const [name, setName] = useState('');
     const [pendingName, setPendingName] = useState<string | null>(null);
     const [revealNumber, setRevealNumber] = useState(false);
@@ -47,6 +59,7 @@ function LuckyNumberActivity({ activityKey }: { activityKey?: string }) {
     const loading = pendingName !== null;
     const headerContext = useHeader();
     const theme = useTheme();
+    const reduceMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
 
     const localResultsKey = `YING_EVENTS_LUCKY_NUMBER_RESULTS_${activityKey}`;
 
@@ -149,12 +162,12 @@ function LuckyNumberActivity({ activityKey }: { activityKey?: string }) {
         return () => activeDraw.current?.abort();
     }, [activityKey]);
 
-    const handleClickOpen = () => {
-        setOpen(true);
+    const openNameDialog = () => {
+        setStep('name');
     };
 
     const handleClose = () => {
-        setOpen(false);
+        setStep(null);
         setName('');
     };
 
@@ -162,21 +175,24 @@ function LuckyNumberActivity({ activityKey }: { activityKey?: string }) {
         navigate(`/lucky-number/${activityKey}/history`);
     };
 
-    const handleSubmit = async () => {
-        if (activeDraw.current || !activityKey) return;
-
-        const username = name.trim();
-        if (!username) {
+    const handleNext = () => {
+        if (!name.trim()) {
             setSnackbarMessage('请输入你的名字');
             setSnackbarOpen(true);
             return;
         }
+        setStep('confirm');
+    };
 
+    const handleConfirmDraw = async () => {
+        if (step !== 'confirm' || activeDraw.current || !activityKey) return;
+
+        const username = name.trim();
         const draw = new AbortController();
         activeDraw.current = draw;
         setRevealNumber(false);
         setPendingName(username);
-        setOpen(false);
+        setStep(null);
 
         try {
             await new Promise<void>(resolve => {
@@ -214,7 +230,7 @@ function LuckyNumberActivity({ activityKey }: { activityKey?: string }) {
                     '抽取失败，请刷新页面后重试',
             );
             setSnackbarOpen(true);
-            setOpen(true);
+            openNameDialog();
         } finally {
             activeDraw.current = null;
             if (!draw.signal.aborted) setPendingName(null);
@@ -280,7 +296,7 @@ function LuckyNumberActivity({ activityKey }: { activityKey?: string }) {
                         subtitle="点击按钮，开启幸运之旅"
                         buttonText="开启幸运之旅"
                         loading={loading}
-                        onClick={handleClickOpen}
+                        onClick={openNameDialog}
                         icon={<Gift />}
                     />
                 ) : (
@@ -302,7 +318,7 @@ function LuckyNumberActivity({ activityKey }: { activityKey?: string }) {
                             >
                                 <Button
                                     variant="outlined"
-                                    onClick={handleClickOpen}
+                                    onClick={openNameDialog}
                                     disabled={loading}
                                 >
                                     帮他人抽取
@@ -342,16 +358,57 @@ function LuckyNumberActivity({ activityKey }: { activityKey?: string }) {
                 )}
 
                 <DialogInterface
-                    open={open}
+                    open={step === 'name'}
                     handleClose={handleClose}
-                    handleSubmit={handleSubmit}
-                    submitLabel="开始抽取"
-                    helperText="点击「开始抽取」后立即抽号。每人只有一次机会哦。"
+                    handleSubmit={handleNext}
+                    submitLabel="下一步"
+                    helperText="下一步核对姓名，确认后才会抽号。"
                     submitOnEnter={false}
                     loading={loading}
                     name={name}
                     setName={setName}
                 />
+
+                <Dialog
+                    open={step === 'confirm'}
+                    onClose={openNameDialog}
+                    fullWidth
+                    maxWidth="xs"
+                    transitionDuration={reduceMotion ? 0 : undefined}
+                    aria-labelledby="confirm-draw-title"
+                    aria-describedby="confirm-draw-description"
+                >
+                    <DialogTitle id="confirm-draw-title">
+                        确认抽取幸运号码？
+                    </DialogTitle>
+                    <DialogContent id="confirm-draw-description">
+                        <Typography sx={{ overflowWrap: 'anywhere' }}>
+                            姓名：
+                            <strong>
+                                <bdi>{name.trim()}</bdi>
+                            </strong>
+                        </Typography>
+                        <Typography
+                            variant="body2"
+                            color="text.secondary"
+                            sx={{ mt: 1 }}
+                        >
+                            每人只有一次机会，确认后立即抽号。
+                        </Typography>
+                    </DialogContent>
+                    <DialogActions sx={{ px: 3, pb: 3 }}>
+                        <Button variant="outlined" onClick={openNameDialog}>
+                            返回修改
+                        </Button>
+                        <Button
+                            variant="contained"
+                            onClick={handleConfirmDraw}
+                            disabled={loading}
+                        >
+                            确认抽取
+                        </Button>
+                    </DialogActions>
+                </Dialog>
 
                 <Snackbar
                     open={snackbarOpen}
