@@ -15,6 +15,9 @@ interface DialogInterfaceProps {
     loading: boolean;
     name: string;
     setName: (name: string) => void;
+    submitLabel?: string;
+    helperText?: string;
+    submitOnEnter?: boolean;
 }
 
 export default function DialogInterface({
@@ -24,6 +27,9 @@ export default function DialogInterface({
     loading,
     name,
     setName,
+    submitLabel = '提交',
+    helperText,
+    submitOnEnter = true,
 }: DialogInterfaceProps) {
     const reduceMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
 
@@ -39,7 +45,7 @@ export default function DialogInterface({
             <form
                 onSubmit={event => {
                     event.preventDefault();
-                    if (!loading) void handleSubmit();
+                    if (submitOnEnter && !loading) void handleSubmit();
                 }}
             >
                 <DialogTitle id="draw-name-title">请输入你的名字</DialogTitle>
@@ -49,20 +55,35 @@ export default function DialogInterface({
                         margin="dense"
                         label="姓名"
                         fullWidth
+                        helperText={helperText}
+                        slotProps={{
+                            formHelperText: {
+                                sx: {
+                                    mx: 0,
+                                    mt: 1,
+                                    typography: 'body2',
+                                },
+                            },
+                        }}
                         value={name}
                         onChange={event => setName(event.target.value)}
                     />
                 </DialogContent>
                 <DialogActions sx={{ px: 3, pb: 3 }}>
-                    <Button onClick={handleClose} variant="outlined">
+                    <Button
+                        type="button"
+                        onClick={handleClose}
+                        variant="outlined"
+                    >
                         取消
                     </Button>
                     <Button
-                        type="submit"
+                        type={submitOnEnter ? 'submit' : 'button'}
+                        onClick={submitOnEnter ? undefined : handleSubmit}
                         variant="contained"
                         disabled={loading}
                     >
-                        {loading ? '提交中…' : '提交'}
+                        {loading ? '提交中…' : submitLabel}
                     </Button>
                 </DialogActions>
             </form>
