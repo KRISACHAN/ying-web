@@ -11,7 +11,7 @@ import {
 interface DialogInterfaceProps {
     open: boolean;
     handleClose: () => void;
-    handleSubmit: () => Promise<void>;
+    handleSubmit: () => void | Promise<void>;
     loading: boolean;
     name: string;
     setName: (name: string) => void;
