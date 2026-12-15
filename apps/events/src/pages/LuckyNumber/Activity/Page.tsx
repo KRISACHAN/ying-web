@@ -345,6 +345,9 @@ function LuckyNumberActivity({ activityKey }: { activityKey?: string }) {
                     open={open}
                     handleClose={handleClose}
                     handleSubmit={handleSubmit}
+                    submitLabel="开始抽取"
+                    helperText="点击「开始抽取」后立即抽号。每人只有一次机会哦。"
+                    submitOnEnter={false}
                     loading={loading}
                     name={name}
                     setName={setName}
