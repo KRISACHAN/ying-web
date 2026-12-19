@@ -206,7 +206,7 @@ const LuckyNumberDetail = ({
                             type="link"
                             onClick={() => setSelectedRecord(record)}
                         >
-                            {canEdit ? '编辑资料' : '查看资料'}
+                            {canEdit ? '查看与编辑' : '查看资料'}
                         </Button>
                     ) : (
                         <span className="text-gray-500">资料未导入</span>

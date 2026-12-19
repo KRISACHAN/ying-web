@@ -35,6 +35,8 @@ export default function ParticipationNumberDataModal({
 }: Props) {
     const [form] = Form.useForm<Record<string, string>>();
     const [data, setData] = useState<ParticipationNumberData>();
+    const [editMode, setEditMode] = useState(false);
+    const editing = !readOnly && editMode;
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
     const [loadError, setLoadError] = useState<string>();
@@ -82,7 +84,8 @@ export default function ParticipationNumberDataModal({
         });
 
     const save = async (values: Record<string, string>) => {
-        if (!data || readOnly || conflict || saving) return;
+        if (!editing || !data || loading || loadError || conflict || saving)
+            return;
         setSaving(true);
         setSaveError(undefined);
         try {
@@ -105,16 +108,28 @@ export default function ParticipationNumberDataModal({
     return (
         <Modal
             open
-            title={readOnly ? '查看号码资料' : '编辑号码资料'}
+            title={editing ? '编辑号码资料' : '查看号码资料'}
             onCancel={onClose}
             maskClosable={false}
             closable={!saving}
             keyboard={!saving}
             footer={[
                 <Button key="close" onClick={onClose} disabled={saving}>
-                    {readOnly ? '关闭' : '取消'}
+                    {editing ? '取消' : '关闭'}
                 </Button>,
-                !readOnly && (
+                !readOnly && !editing && (
+                    <Button
+                        key="edit"
+                        type="primary"
+                        onClick={() => setEditMode(true)}
+                        disabled={
+                            !data?.columns.length || loading || !!loadError
+                        }
+                    >
+                        编辑
+                    </Button>
+                ),
+                editing && (
                     <Button
                         key="save"
                         type="primary"
@@ -198,8 +213,32 @@ export default function ParticipationNumberDataModal({
                         onFinish={save}
                         disabled={saving || loading}
                     >
-                        {data?.columns.map(({ id, label }) => {
+                        {data?.columns.map(({ id, label }, index) => {
                             const latestValue = data.values[id];
+                            if (!editing) {
+                                return (
+                                    <dl
+                                        key={id}
+                                        style={{
+                                            margin: index ? '12px 0 0' : 0,
+                                            overflowWrap: 'anywhere',
+                                        }}
+                                    >
+                                        <dt style={{ fontWeight: 500 }}>
+                                            {label}
+                                        </dt>
+                                        <dd
+                                            style={{
+                                                margin: '2px 0 0',
+                                                whiteSpace: 'pre-wrap',
+                                            }}
+                                        >
+                                            {latestValue || '—'}
+                                        </dd>
+                                    </dl>
+                                );
+                            }
+
                             const comparedValue = comparedDraft?.[id];
                             const differs =
                                 comparedDraft && comparedValue !== latestValue;
@@ -224,18 +263,9 @@ export default function ParticipationNumberDataModal({
                                         )
                                     }
                                 >
-                                    {/[\r\n]/.test(latestValue) ||
-                                    /[\r\n]/.test(comparedValue ?? '') ? (
-                                        <Input.TextArea
-                                            readOnly={readOnly}
-                                            autoSize={{
-                                                minRows: 2,
-                                                maxRows: 8,
-                                            }}
-                                        />
-                                    ) : (
-                                        <Input readOnly={readOnly} />
-                                    )}
+                                    <Input.TextArea
+                                        autoSize={{ minRows: 2, maxRows: 8 }}
+                                    />
                                 </Form.Item>
                             );
                         })}
